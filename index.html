@@ -34,29 +34,31 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
-        .header h1 { font-family: 'Product Sans', sans-serif; font-size: 22px; color: var(--md-primary); margin: 0; }
+        .header h1 { font-family: 'Product Sans', sans-serif; font-size: 24px; color: var(--md-primary); margin: 0; }
 
         #status-bar {
             margin: 20px 0;
-            padding: 8px 24px;
+            padding: 10px 30px;
             background: white;
-            border-radius: 20px;
+            border-radius: 24px;
             font-weight: 700;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
             color: #5f6368;
+            letter-spacing: 0.5px;
         }
 
         #board {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
-            width: 90vw;
-            height: 90vw;
+            width: 92vw;
+            height: 92vw;
             max-width: 380px;
             max-height: 380px;
-            border: 6px solid white;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border: 8px solid white;
+            border-radius: 16px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.12);
             overflow: hidden;
+            background: white;
         }
 
         .square {
@@ -64,42 +66,61 @@
             align-items: center;
             justify-content: center;
             position: relative;
+            cursor: pointer;
         }
 
         .light { background: var(--board-light); }
         .dark { background: var(--board-dark); }
         .selected { background: rgba(26, 115, 232, 0.4) !important; }
         
-        /* Legal Move Dots */
         .hint::after {
             content: '';
             width: 12px; height: 12px;
-            background: rgba(0,0,0,0.1);
+            background: rgba(0,0,0,0.15);
             border-radius: 50%;
         }
 
         .piece {
-            width: 85%; height: 85%;
+            width: 90%; height: 90%;
             background-size: contain;
             background-repeat: no-repeat;
+            background-position: center;
             z-index: 2;
         }
 
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s;
+        }
+
+        .btn-undo { background: white; border: 1px solid #dadce0; color: #5f6368; }
+        .btn-new { background: var(--md-primary); color: white; box-shadow: 0 4px 6px rgba(26,115,232,0.2); }
+
         .footer {
             margin-top: auto;
-            padding: 20px;
+            padding: 16px;
             width: 100%;
             text-align: center;
-            background: white;
+            background: #fff;
             border-top: 1px solid #eee;
         }
 
         .footer p {
             margin: 0;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
             color: #202124;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
             text-transform: uppercase;
         }
     </style>
@@ -114,9 +135,9 @@
 
     <div id="board"></div>
 
-    <div style="margin-top: 20px;">
-        <button onclick="game.undo(); selectedSq = null; draw();" style="padding: 10px 20px; border-radius: 20px; border: 1px solid #dadce0; background: white; font-weight: 500;">Undo</button>
-        <button onclick="game.reset(); selectedSq = null; draw();" style="padding: 10px 20px; border-radius: 20px; border: none; background: var(--md-primary); color: white; font-weight: 500; margin-left: 10px;">New Game</button>
+    <div class="controls">
+        <button class="btn btn-undo" onclick="game.undo(); selectedSq = null; draw();">Undo</button>
+        <button class="btn btn-new" onclick="game.reset(); selectedSq = null; draw();">New Game</button>
     </div>
 
     <div class="footer">
@@ -127,6 +148,14 @@
         const game = new Chess();
         const boardElem = document.getElementById('board');
         let selectedSq = null;
+
+        // Better piece images from a more stable source
+        const getPieceUrl = (p) => {
+            const type = p.type;
+            const color = p.color;
+            // Using a reliable CDN for chess pieces
+            return `https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/cardinal/${color}${type.toUpperCase()}.svg`;
+        };
 
         function draw() {
             boardElem.innerHTML = '';
@@ -145,7 +174,7 @@
                 if (p) {
                     const pDiv = document.createElement('div');
                     pDiv.className = 'piece';
-                    pDiv.style.backgroundImage = `url(https://upload.wikimedia.org/wikipedia/commons/${p.color==='w'?'4/45':'c/c7'}/Chess_${p.type}${p.color}t45.svg)`;
+                    pDiv.style.backgroundImage = `url(${getPieceUrl(p)})`;
                     div.appendChild(pDiv);
                 }
                 
@@ -154,15 +183,18 @@
                     if (clickedPiece && clickedPiece.color === game.turn()) {
                         selectedSq = sq;
                     } else if (selectedSq) {
-                        game.move({ from: selectedSq, to: sq, promotion: 'q' });
+                        const move = game.move({ from: selectedSq, to: sq, promotion: 'q' });
                         selectedSq = null;
                     }
                     draw();
                 };
                 boardElem.appendChild(div);
             }
-            const turn = game.turn() === 'w' ? "WHITE TO MOVE" : "BLACK TO MOVE";
-            document.getElementById('status-bar').textContent = game.in_checkmate() ? "CHECKMATE!" : turn;
+            
+            const status = document.getElementById('status-bar');
+            if (game.in_checkmate()) status.textContent = "CHECKMATE!";
+            else if (game.in_check()) status.textContent = "CHECK!";
+            else status.textContent = game.turn() === 'w' ? "WHITE TO MOVE" : "BLACK TO MOVE";
         }
 
         draw();
